@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:gymnasium.org.cn)",
+      "WebFetch(domain:gymnasium.farama.org)",
+      "WebFetch(domain:farama.org)",
+      "WebFetch(domain:github.com)",
+      "Bash(conda run *)"
+    ],
+    "additionalDirectories": [
+      "D:\\projects\\AI2026Spring\\DQN-Atari_Games"
+    ]
+  }
+}
