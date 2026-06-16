@@ -96,6 +96,7 @@ def make_env(env_id, seed, idx, capture_video, run_name):
         env = NoopResetEnv(env, noop_max=30)
         env = MaxAndSkipEnv(env, skip=4)
         env = EpisodicLifeEnv(env)
+        env = gym.wrappers.RecordEpisodeStatistics(env)
 
         if "FIRE" in env.unwrapped.get_action_meanings():
             env = FireResetEnv(env)
@@ -104,7 +105,6 @@ def make_env(env_id, seed, idx, capture_video, run_name):
         env = gym.wrappers.ResizeObservation(env, (84, 84))
         env = gym.wrappers.GrayscaleObservation(env)
         env = gym.wrappers.FrameStackObservation(env, stack_size=4)
-        env = gym.wrappers.RecordEpisodeStatistics(env)
         env.action_space.seed(seed)
 
         return env
@@ -223,6 +223,7 @@ if __name__ == "__main__":
 
     if args.save_model:
         model_path = f"runs/{run_name}/{args.exp_name}.pth"
+        os.makedirs(os.path.dirname(model_path), exist_ok=True)
         torch.save(q_network.state_dict(), model_path)
         print(f"model saved to {model_path}")
 

@@ -29,12 +29,12 @@ def make_human_env():
     env = NoopResetEnv(env, noop_max=30)
     env = MaxAndSkipEnv(env, skip=4)
     env = EpisodicLifeEnv(env)
+    env = gym.wrappers.RecordEpisodeStatistics(env)
     env = FireResetEnv(env)
     env = ClipRewardEnv(env)
     env = gym.wrappers.ResizeObservation(env, (84, 84))
     env = gym.wrappers.GrayscaleObservation(env)
     env = gym.wrappers.FrameStackObservation(env, stack_size=4)
-    env = gym.wrappers.RecordEpisodeStatistics(env)
     return env
 
 
