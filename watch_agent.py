@@ -43,7 +43,11 @@ def watch(model_path: str):
     env = make_human_env()
     dummy_envs = gym.vector.SyncVectorEnv([lambda: gym.make("ALE/MsPacman-v5")])
     model = QNetwork(dummy_envs)
-    model.load_state_dict(torch.load(model_path, map_location="cpu"))
+    checkpoint = torch.load(model_path, map_location="cpu")
+    if isinstance(checkpoint, dict) and "q_network" in checkpoint:
+        model.load_state_dict(checkpoint["q_network"])
+    else:
+        model.load_state_dict(checkpoint)
     model.eval()
     dummy_envs.close()
 

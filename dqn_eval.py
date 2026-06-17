@@ -20,7 +20,11 @@ def evaluate(
     envs = gym.vector.SyncVectorEnv([make_env(env_id, 0, 0, capture_video, run_name)],
         autoreset_mode=gym.vector.AutoresetMode.SAME_STEP)
     model = Model(envs).to(device)
-    model.load_state_dict(torch.load(model_path, map_location=device))
+    checkpoint = torch.load(model_path, map_location=device)
+    if isinstance(checkpoint, dict) and "q_network" in checkpoint:
+        model.load_state_dict(checkpoint["q_network"])
+    else:
+        model.load_state_dict(checkpoint)
     model.eval()
 
     obs, _ = envs.reset()

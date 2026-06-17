@@ -3,3 +3,4 @@
 videos/
 runs/
 __pycache__/
+*.pdf

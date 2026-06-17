@@ -46,6 +46,8 @@ def parse_args():
         help="whether to capture videos of the agent performances (check out `videos` folder)")
     parser.add_argument("--save-model", type=lambda x: bool(strtobool(x)), default=False, nargs="?", const=True,
         help="whether to save model into the `runs/{run_name}` folder")
+    parser.add_argument("--load-model", type=str, default=None,
+        help="path to a checkpoint .pth to resume training from")
     parser.add_argument("--hf-entity", type=str, default="",
         help="the user or org name of the model repository from the Hugging Face Hub")
 
@@ -164,6 +166,20 @@ if __name__ == "__main__":
     target_network = QNetwork(envs).to(device)
     target_network.load_state_dict(q_network.state_dict())
 
+    global_step_offset = 0
+    if args.load_model is not None:
+        checkpoint = torch.load(args.load_model, map_location=device)
+        if isinstance(checkpoint, dict) and "q_network" in checkpoint:
+            q_network.load_state_dict(checkpoint["q_network"])
+            target_network.load_state_dict(checkpoint["target_network"])
+            optimizer.load_state_dict(checkpoint["optimizer"])
+            global_step_offset = checkpoint.get("global_step", 0)
+            print(f"resumed from step {global_step_offset}")
+        else:
+            q_network.load_state_dict(checkpoint)
+            target_network.load_state_dict(checkpoint)
+            print("loaded model weights (legacy format, optimizer reset)")
+
     rb = ReplayBuffer(
         args.buffer_size,
         envs.single_observation_space,
@@ -175,7 +191,7 @@ if __name__ == "__main__":
     start_time = time.time()
 
     obs, _ = envs.reset(seed=args.seed)
-    for global_step in range(args.total_timesteps):
+    for global_step in range(global_step_offset, args.total_timesteps):
         epsilon = linear_schedule(args.start_e, args.end_e, args.exploration_fraction * args.total_timesteps, global_step)
         if random.random() < epsilon:
             actions = np.array([envs.single_action_space.sample() for _ in range(envs.num_envs)])
@@ -224,7 +240,13 @@ if __name__ == "__main__":
     if args.save_model:
         model_path = f"runs/{run_name}/{args.exp_name}.pth"
         os.makedirs(os.path.dirname(model_path), exist_ok=True)
-        torch.save(q_network.state_dict(), model_path)
+        checkpoint = {
+            "q_network": q_network.state_dict(),
+            "target_network": target_network.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "global_step": args.total_timesteps,
+        }
+        torch.save(checkpoint, model_path)
         print(f"model saved to {model_path}")
 
         from dqn_eval import evaluate
