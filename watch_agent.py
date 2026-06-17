@@ -30,7 +30,8 @@ def make_human_env():
     env = MaxAndSkipEnv(env, skip=4)
     env = EpisodicLifeEnv(env)
     env = gym.wrappers.RecordEpisodeStatistics(env)
-    env = FireResetEnv(env)
+    if "FIRE" in env.unwrapped.get_action_meanings():
+        env = FireResetEnv(env)
     env = ClipRewardEnv(env)
     env = gym.wrappers.ResizeObservation(env, (84, 84))
     env = gym.wrappers.GrayscaleObservation(env)
@@ -40,7 +41,7 @@ def make_human_env():
 
 def watch(model_path: str):
     env = make_human_env()
-    dummy_envs = gym.vector.SyncVectorEnv([lambda: make_human_env()])
+    dummy_envs = gym.vector.SyncVectorEnv([lambda: gym.make("ALE/MsPacman-v5")])
     model = QNetwork(dummy_envs)
     model.load_state_dict(torch.load(model_path, map_location="cpu"))
     model.eval()
